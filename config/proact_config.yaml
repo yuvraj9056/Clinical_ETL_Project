@@ -1,0 +1,43 @@
+study_defaults:
+  studyid: "PROACT_ALS"
+  siteid: "UNKNOWN"
+  ageu: "YEARS"
+
+visit_windows:
+  - { min_day: -999, max_day: -1,  visitnum: 0.0, visit: "SCREENING" }
+  - { min_day: 0,    max_day: 14,  visitnum: 1.0, visit: "BASELINE" }
+  - { min_day: 15,   max_day: 45,  visitnum: 2.0, visit: "MONTH 1" }
+  - { min_day: 46,   max_day: 105, visitnum: 3.0, visit: "MONTH 3" }
+  - { min_day: 106,  max_day: 195, visitnum: 4.0, visit: "MONTH 6" }
+  - { min_day: 196,  max_day: 375, visitnum: 5.0, visit: "MONTH 12" }
+  - { min_day: 376,  max_day: 9999,visitnum: 6.0, visit: "FOLLOW-UP" }
+
+column_mappings:
+  DM:
+    subject_id: "usubjid"
+    Sex: "sex"
+    Age: "age"
+    Race_Caucasian: "race"
+    Treatment_Group: "arm"
+  AE:
+    subject_id: "usubjid"
+    Adverse_Event_Term: "aeterm"
+    Preferred_Term: "aedecod"
+    System_Organ_Class: "aebodsys"
+    Severity: "aesev"
+    Serious: "aeser"
+    Outcome: "aeout"
+    Start_Date_Delta: "aestdy"
+    End_Date_Delta: "aeendy"
+  LB:
+    subject_id: "usubjid"
+    Lab_Test: "lbtestcd"
+    Lab_Result: "lborres"
+    Lab_Units: "lborresu"
+    Lab_Delta: "lbdy"
+  VS:
+    subject_id: "usubjid"
+    Vital_Sign: "vstestcd"
+    Result: "vsorres"
+    Units: "vsorresu"
+    Vital_Delta: "vsdy"

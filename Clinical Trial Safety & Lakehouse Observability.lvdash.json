@@ -1,0 +1,1376 @@
+{
+  "datasets": [
+    {
+      "name": "978cf1f4",
+      "displayName": "ds_adsl_subjects",
+      "queryLines": [
+        "SELECT\r\n",
+        "  usubjid,\r\n",
+        "  studyid,\r\n",
+        "  siteid,\r\n",
+        "  country,\r\n",
+        "  age,\r\n",
+        "  age_group,\r\n",
+        "  sex,\r\n",
+        "  race,\r\n",
+        "  arm,\r\n",
+        "  saffl,\r\n",
+        "  -- Helper column for Safety Population Counter (COUNT DISTINCT ignores NULLs)\r\n",
+        "  CASE WHEN saffl = 'Y' THEN usubjid ELSE NULL END AS safety_usubjid,\r\n",
+        "  -- Helper column for Completion % Counter (AVG of 100 vs 0 gives exact %)\r\n",
+        "  CASE WHEN eosstt = 'COMPLETED' THEN 100.0 ELSE 0.0 END AS completion_pct_flag,\r\n",
+        "  trtsdt,\r\n",
+        "  trtedt,\r\n",
+        "  trtdur_days,\r\n",
+        "  eosstt,\r\n",
+        "  COALESCE(dcsreas, 'COMPLETED / ONGOING') AS dcsreas,\r\n",
+        "  total_ae_count,\r\n",
+        "  serious_ae_count\r\n",
+        "FROM clinical_lakehouse.gold.adsl;"
+      ]
+    },
+    {
+      "name": "e22f08fa",
+      "displayName": "ds_adae_events",
+      "queryLines": [
+        "SELECT\r\n",
+        "  record_sk,\r\n",
+        "  usubjid,\r\n",
+        "  studyid,\r\n",
+        "  siteid,\r\n",
+        "  arm,\r\n",
+        "  sex,\r\n",
+        "  age_group,\r\n",
+        "  aedecod,\r\n",
+        "  aebodsys,\r\n",
+        "  aesev,\r\n",
+        "  aeser,\r\n",
+        "  aerel,\r\n",
+        "  trtemfl,\r\n",
+        "  onset_days,\r\n",
+        "  duration_days\r\n",
+        "FROM clinical_lakehouse.gold.adae;"
+      ]
+    },
+    {
+      "name": "917c7350",
+      "displayName": "ds_adlb_trends",
+      "queryLines": [
+        "SELECT\r\n",
+        "  studyid,\r\n",
+        "  arm,\r\n",
+        "  lbtestcd,\r\n",
+        "  lbtest,\r\n",
+        "  visitnum,\r\n",
+        "  visit,\r\n",
+        "  aval,\r\n",
+        "  avalu,\r\n",
+        "  base,\r\n",
+        "  chg,\r\n",
+        "  pchg,\r\n",
+        "  bnrind,\r\n",
+        "  anrind\r\n",
+        "FROM clinical_lakehouse.gold.adlb\r\n",
+        "WHERE visitnum IS NOT NULL AND visitnum != 99.0;"
+      ]
+    },
+    {
+      "name": "ee3d79c4",
+      "displayName": "ds_advs_trends",
+      "queryLines": [
+        "SELECT\r\n",
+        "  studyid,\r\n",
+        "  arm,\r\n",
+        "  vstestcd,\r\n",
+        "  vstest,\r\n",
+        "  visitnum,\r\n",
+        "  visit,\r\n",
+        "  aval,\r\n",
+        "  avalu,\r\n",
+        "  base,\r\n",
+        "  chg,\r\n",
+        "  pchg\r\n",
+        "FROM clinical_lakehouse.gold.advs\r\n",
+        "WHERE visitnum IS NOT NULL AND visitnum != 99.0;"
+      ]
+    },
+    {
+      "name": "1ff899a6",
+      "displayName": "ds_dq_quarantine",
+      "queryLines": [
+        "SELECT\r\n",
+        "  source_system,\r\n",
+        "  domain,\r\n",
+        "  failed_rule_id,\r\n",
+        "  failure_reason,\r\n",
+        "  DATE(quarantined_at) AS quarantine_date,\r\n",
+        "  COUNT(*) AS quarantined_rows\r\n",
+        "FROM clinical_lakehouse.silver.quarantine_records\r\n",
+        "GROUP BY 1, 2, 3, 4, 5;"
+      ]
+    },
+    {
+      "name": "26a27898",
+      "displayName": "ds_pipeline_runs",
+      "queryLines": [
+        "SELECT\r\n",
+        "  run_id,\r\n",
+        "  config_id,\r\n",
+        "  layer,\r\n",
+        "  status,\r\n",
+        "  records_read,\r\n",
+        "  records_written,\r\n",
+        "  records_quarantined,\r\n",
+        "  target_delta_version,\r\n",
+        "  ROUND(TIMESTAMPDIFF(SECOND, started_at, ended_at), 1) AS duration_sec,\r\n",
+        "  started_at\r\n",
+        "FROM clinical_lakehouse.metadata.pipeline_runs\r\n",
+        "ORDER BY started_at DESC\r\n",
+        "LIMIT 100;"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "952a3116",
+      "displayName": "Executive Study Overview & Patient Retention",
+      "layout": [
+        {
+          "widget": {
+            "name": "enrolled-subjects",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "countdistinct(usubjid)",
+                      "expression": "COUNT(DISTINCT `usubjid`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Total Enrolled Subjects",
+                  "fields": []
+                },
+                "description": {
+                  "value": "All randomized subjects (ADSL)",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(usubjid)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "safety-pop",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "countdistinct(safety_usubjid)",
+                      "expression": "COUNT(DISTINCT `safety_usubjid`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Safety Population (SAFFL)",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Subjects with ≥1 dose administered",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(safety_usubjid)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "93792d2e",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "avg(trtdur_days)",
+                      "expression": "AVG(`trtdur_days`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Mean Treatment Duration",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Average days on study therapy",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(trtdur_days)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "55986cd8",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "avg(completion_pct_flag)",
+                      "expression": "AVG(`completion_pct_flag`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Trial Completion Rate",
+                  "fields": []
+                },
+                "description": {
+                  "value": "% of subjects completing study",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(completion_pct_flag)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "patient-discontinuation-reasons-by-treatment-arm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "dcsreas",
+                      "expression": "`dcsreas`"
+                    },
+                    {
+                      "name": "arm",
+                      "expression": "`arm`"
+                    },
+                    {
+                      "name": "count(usubjid)",
+                      "expression": "COUNT(`usubjid`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`eosstt` IN ('DISCONTINUED')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Patient Discontinuation Reasons by Treatment Arm",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Breakdown of early dropouts (EOSSTT = DISCONTINUED)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "arm",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "count(usubjid)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "dcsreas",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "subject-demographics-by-age-group-sex",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "sex",
+                      "expression": "`sex`"
+                    },
+                    {
+                      "name": "age_group",
+                      "expression": "`age_group`"
+                    },
+                    {
+                      "name": "count(usubjid)",
+                      "expression": "COUNT(`usubjid`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Subject Demographics by Age Group & Sex",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Population balance across age brackets",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "age_group",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "count(usubjid)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "sex",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "site-enrollment-adverse-event-reporting-summary",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "studyid",
+                      "expression": "`studyid`"
+                    },
+                    {
+                      "name": "siteid",
+                      "expression": "`siteid`"
+                    },
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "count(usubjid)",
+                      "expression": "COUNT(`usubjid`)"
+                    },
+                    {
+                      "name": "avg(total_ae_count)",
+                      "expression": "AVG(`total_ae_count`)"
+                    },
+                    {
+                      "name": "sum(serious_ae_count)",
+                      "expression": "SUM(`serious_ae_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Site Enrollment & Adverse Event Reporting Summary",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Subject volume, average AEs per patient, and serious AE counts by site",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "studyid"
+                  },
+                  {
+                    "fieldName": "siteid"
+                  },
+                  {
+                    "fieldName": "country"
+                  },
+                  {
+                    "fieldName": "count(usubjid)",
+                    "displayName": "Subjects"
+                  },
+                  {
+                    "fieldName": "avg(total_ae_count)",
+                    "displayName": "Avg AEs/Patient"
+                  },
+                  {
+                    "fieldName": "sum(serious_ae_count)",
+                    "displayName": "SAEs"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "8c97e669",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "study-id",
+            "queries": [
+              {
+                "name": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d3d8ab107bac6173e879cb7fd0_studyid",
+                "query": {
+                  "datasetName": "978cf1f4",
+                  "fields": [
+                    {
+                      "name": "studyid",
+                      "expression": "`studyid`"
+                    },
+                    {
+                      "name": "studyid_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Study ID",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "studyid",
+                    "queryName": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d3d8ab107bac6173e879cb7fd0_studyid"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "site-id",
+            "queries": [
+              {
+                "name": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d464691a1d9c6cd3d6c867ae9f_siteid",
+                "query": {
+                  "datasetName": "e22f08fa",
+                  "fields": [
+                    {
+                      "name": "siteid",
+                      "expression": "`siteid`"
+                    },
+                    {
+                      "name": "siteid_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Site ID",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "siteid",
+                    "queryName": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d464691a1d9c6cd3d6c867ae9f_siteid"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "treatment-arm",
+            "queries": [
+              {
+                "name": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d4742f1bcd90fa06d27268b676_arm",
+                "query": {
+                  "datasetName": "917c7350",
+                  "fields": [
+                    {
+                      "name": "arm",
+                      "expression": "`arm`"
+                    },
+                    {
+                      "name": "arm_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Treatment Arm",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "arm",
+                    "queryName": "dashboards/01f1e3d3bf61176f97f62550d88ffff0/datasets/01f1e3d4742f1bcd90fa06d27268b676_arm"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 1,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "d7b6b625",
+      "displayName": "Clinical Safety & Longitudinal Efficacy",
+      "layout": [
+        {
+          "widget": {
+            "name": "top-10-treatment-emergent-adverse-events-subject-incidence",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e22f08fa",
+                  "fields": [
+                    {
+                      "name": "aesev",
+                      "expression": "`aesev`"
+                    },
+                    {
+                      "name": "countdistinct(usubjid)",
+                      "expression": "COUNT(DISTINCT `usubjid`)"
+                    },
+                    {
+                      "name": "aedecod",
+                      "expression": "`aedecod`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`trtemfl` IN ('Y')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "Top 10 Treatment-Emergent Adverse Events (Subject Incidence)",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "countdistinct(usubjid)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "aedecod",
+                  "scale": {
+                    "type": "categorical",
+                    "categorySize": {
+                      "type": "number-of-categories",
+                      "number": 10
+                    },
+                    "sort": {
+                      "by": "x-reversed"
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "aesev",
+                  "legend": {
+                    "hide": false,
+                    "hideTitle": false
+                  },
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "serious-adverse-events-saes-organ-class-arm",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "e22f08fa",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    },
+                    {
+                      "name": "arm",
+                      "expression": "`arm`"
+                    },
+                    {
+                      "name": "aebodsys",
+                      "expression": "`aebodsys`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`aeser` IN ('Y')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Serious Adverse Events (SAEs) by Organ Class & Arm",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "arm",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "aebodsys",
+                  "displayName": "Organ Class",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "mean-lab-change-from-baseline-across-visits",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "917c7350",
+                  "fields": [
+                    {
+                      "name": "arm",
+                      "expression": "`arm`"
+                    },
+                    {
+                      "name": "visitnum",
+                      "expression": "`visitnum`"
+                    },
+                    {
+                      "name": "avg(chg)",
+                      "expression": "AVG(`chg`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`lbtestcd` IN ('ALT', 'AST', 'CREAT')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Mean Lab Change from Baseline Across Visits",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "visitnum",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(chg)",
+                  "displayName": "Mean Change from Baseline",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "arm",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 7,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "mean-vital-sign-fvc-change-baseline",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ee3d79c4",
+                  "fields": [
+                    {
+                      "name": "arm",
+                      "expression": "`arm`"
+                    },
+                    {
+                      "name": "visitnum",
+                      "expression": "`visitnum`"
+                    },
+                    {
+                      "name": "avg(pchg)",
+                      "expression": "AVG(`pchg`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`vstestcd` IN ('SYSBP', 'WEIGHT')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Mean Vital Sign / FVC % Change from Baseline",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "visitnum",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(pchg)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "arm",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "39e72b03",
+      "displayName": "Data Quality & Lakehouse Observability",
+      "layout": [
+        {
+          "widget": {
+            "name": "total-pipeline-runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "26a27898",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Pipeline Runs",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(*)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "total-records-processed",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "26a27898",
+                  "fields": [
+                    {
+                      "name": "sum(records_written)",
+                      "expression": "SUM(`records_written`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total Records Processed",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(records_written)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "quarantined-records-blocked",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "26a27898",
+                  "fields": [
+                    {
+                      "name": "sum(records_quarantined)",
+                      "expression": "SUM(`records_quarantined`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Quarantined Records Blocked",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(records_quarantined)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "data-quality-quarantine-breakdown-domain-rule",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "1ff899a6",
+                  "fields": [
+                    {
+                      "name": "failed_rule_id",
+                      "expression": "`failed_rule_id`"
+                    },
+                    {
+                      "name": "domain",
+                      "expression": "`domain`"
+                    },
+                    {
+                      "name": "sum(quarantined_rows)",
+                      "expression": "SUM(`quarantined_rows`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Data Quality Quarantine Breakdown by Domain & Rule",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "domain",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(quarantined_rows)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "failed_rule_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "pipeline-execution-delta-version-audit-log",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "26a27898",
+                  "fields": [
+                    {
+                      "name": "started_at",
+                      "expression": "`started_at`"
+                    },
+                    {
+                      "name": "config_id",
+                      "expression": "`config_id`"
+                    },
+                    {
+                      "name": "layer",
+                      "expression": "`layer`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "records_read",
+                      "expression": "`records_read`"
+                    },
+                    {
+                      "name": "records_written",
+                      "expression": "`records_written`"
+                    },
+                    {
+                      "name": "records_quarantined",
+                      "expression": "`records_quarantined`"
+                    },
+                    {
+                      "name": "target_delta_version",
+                      "expression": "`target_delta_version`"
+                    },
+                    {
+                      "name": "duration_sec",
+                      "expression": "`duration_sec`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Pipeline Execution & Delta Version Audit Log",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "started_at"
+                  },
+                  {
+                    "fieldName": "config_id"
+                  },
+                  {
+                    "fieldName": "layer"
+                  },
+                  {
+                    "fieldName": "status"
+                  },
+                  {
+                    "fieldName": "records_read"
+                  },
+                  {
+                    "fieldName": "records_written"
+                  },
+                  {
+                    "fieldName": "records_quarantined"
+                  },
+                  {
+                    "fieldName": "target_delta_version"
+                  },
+                  {
+                    "fieldName": "duration_sec"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

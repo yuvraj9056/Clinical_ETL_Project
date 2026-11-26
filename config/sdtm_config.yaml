@@ -1,0 +1,184 @@
+catalog: "clinical_lakehouse"
+
+dimensions:
+  dim_study:
+    table: "clinical_lakehouse.silver.dim_study"
+    natural_keys: ["study_id"]
+    tracked_columns: ["source_system", "study_title", "therapeutic_area"]
+  dim_site:
+    table: "clinical_lakehouse.silver.dim_site"
+    natural_keys: ["study_id", "site_id"]
+    tracked_columns: ["country", "region"]
+  dim_subject:
+    table: "clinical_lakehouse.silver.dim_subject"
+    natural_keys: ["usubjid"]
+    tracked_columns: ["site_id", "sex", "race", "ethnic", "age", "armcd", "arm", "actarmcd", "actarm", "rfstdtc", "rfendtc"]
+  dim_visit:
+    table: "clinical_lakehouse.silver.dim_visit"
+    natural_keys: ["study_id", "usubjid", "visitnum"]
+
+domains:
+  AE:
+    silver_table: "clinical_lakehouse.silver.ae"
+    natural_keys: ["studyid", "usubjid", "aeseq"]
+    date_columns:
+      - { raw: "aestdtc", parsed: "aestdt", imp: "aestdt_imp" }
+      - { raw: "aeendtc", parsed: "aeendt", imp: "aeendt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - aeseq
+      - aeterm
+      - aedecod
+      - aebodsys
+      - aesev
+      - aeser
+      - aerel
+      - aeout
+      - aestdtc
+      - aestdt
+      - aestdt_imp
+      - aeendtc
+      - aeendt
+      - aeendt_imp
+      - aestdy
+      - aeendy
+
+  DS:
+    silver_table: "clinical_lakehouse.silver.ds"
+    natural_keys: ["studyid", "usubjid", "dsseq"]
+    date_columns:
+      - { raw: "dsstdtc", parsed: "dsstdt", imp: "dsstdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - dsseq
+      - dsterm
+      - dsdecod
+      - dscat
+      - dsstdtc
+      - dsstdt
+      - dsstdt_imp
+      - dsstdy
+
+  CM:
+    silver_table: "clinical_lakehouse.silver.cm"
+    natural_keys: ["studyid", "usubjid", "cmseq"]
+    date_columns:
+      - { raw: "cmstdtc", parsed: "cmstdt", imp: "cmstdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - cmseq
+      - cmtrt
+      - cmdecod
+      - cmcat
+      - cmindc
+      - cmdose
+      - cmdosu
+      - cmdosfrq
+      - cmroute
+      - cmstdtc
+      - cmstdt
+      - cmstdt_imp
+      - cmendtc
+      - cmendt
+      - cmendt_imp
+
+  EX:
+    silver_table: "clinical_lakehouse.silver.ex"
+    natural_keys: ["studyid", "usubjid", "exseq"]
+    date_columns:
+      - { raw: "exstdtc", parsed: "exstdt", imp: "exstdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - exseq
+      - extrt
+      - exdose
+      - exdosu
+      - exdosfrm
+      - exdosfrq
+      - exroute
+      - visitnum
+      - visit
+      - exstdtc
+      - exstdt
+      - exstdt_imp
+      - exendtc
+      - exendt
+      - exendt_imp
+
+  LB:
+    silver_table: "clinical_lakehouse.silver.lb"
+    natural_keys: ["studyid", "usubjid", "lbseq"]
+    date_columns:
+      - { raw: "lbdtc", parsed: "lbdt", imp: "lbdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - lbseq
+      - lbtestcd
+      - lbtest
+      - lbcat
+      - lborres
+      - lborresu
+      - lbstresc
+      - lbstresn
+      - lbstresu
+      - lbornrlo
+      - lbornrhi
+      - lbnrind
+      - visitnum
+      - visit
+      - lbdtc
+      - lbdt
+      - lbdt_imp
+      - lbdy
+
+  MH:
+    silver_table: "clinical_lakehouse.silver.mh"
+    natural_keys: ["studyid", "usubjid", "mhseq"]
+    date_columns:
+      - { raw: "mhstdtc", parsed: "mhstdt", imp: "mhstdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - mhseq
+      - mhterm
+      - mhdecod
+      - mhcat
+      - mhbodsys
+      - mhstdtc
+      - mhstdt
+      - mhstdt_imp
+
+  VS:
+    silver_table: "clinical_lakehouse.silver.vs"
+    natural_keys: ["studyid", "usubjid", "vsseq"]
+    date_columns:
+      - { raw: "vsdtc", parsed: "vsdt", imp: "vsdt_imp" }
+    target_columns:
+      - studyid
+      - domain
+      - usubjid
+      - vsseq
+      - vstestcd
+      - vstest
+      - vspos
+      - vsorres
+      - vsorresu
+      - vsstresn
+      - vsstresu
+      - visitnum
+      - visit
+      - vsdtc
+      - vsdt
+      - vsdt_imp
+      - vsdy

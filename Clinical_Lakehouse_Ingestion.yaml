@@ -1,0 +1,66 @@
+resources:
+  jobs:
+    Clinical_Lakehouse_Ingestion:
+      name: Clinical_Lakehouse_Ingestion
+      tasks:
+        - task_key: get_pipeline_metadata
+          notebook_task:
+            notebook_path: /Workspace/Users/ranayuvrajsingh1111@gmail.com/clinical_data_platform/notebooks/01_get_pipeline_metadata
+            source: WORKSPACE
+        - task_key: ingest_bronze_foreach
+          depends_on:
+            - task_key: get_pipeline_metadata
+          for_each_task:
+            inputs: "{{tasks.get_pipeline_metadata.values.bronze_configs}}"
+            concurrency: 2
+            task:
+              task_key: ingest_bronze_worker
+              notebook_task:
+                notebook_path: /Workspace/Users/ranayuvrajsingh1111@gmail.com/clinical_data_platform/notebooks/02_ingest_bronze
+                base_parameters:
+                  config_json: "{{input}}"
+                source: WORKSPACE
+        - task_key: build_silver_dimensions
+          depends_on:
+            - task_key: ingest_bronze_foreach
+          notebook_task:
+            notebook_path: /Workspace/Users/ranayuvrajsingh1111@gmail.com/clinical_data_platform/notebooks/03_silver_dimensions
+            source: WORKSPACE
+        - task_key: transform_silver_domains_foreach
+          depends_on:
+            - task_key: build_silver_dimensions
+          for_each_task:
+            inputs: "{{tasks.get_pipeline_metadata.values.silver_domain_configs}}"
+            concurrency: 2
+            task:
+              task_key: silver_domain_worker
+              notebook_task:
+                notebook_path: /Workspace/Users/ranayuvrajsingh1111@gmail.com/clinical_data_platform/notebooks/04_silver_domain_worker
+                base_parameters:
+                  config_json: "{{input}}"
+                source: WORKSPACE
+        - task_key: gold_refresh
+          depends_on:
+            - task_key: transform_silver_domains_foreach
+          notebook_task:
+            notebook_path: /Workspace/Users/ranayuvrajsingh1111@gmail.com/clinical_data_platform/notebooks/05_build_gold_adam
+            source: WORKSPACE
+        - task_key: Refresh_Clinical_Dashboard
+          depends_on:
+            - task_key: gold_refresh
+          dashboard_task:
+            subscription:
+              attachment:
+                page_attachment: {}
+            dashboard_id: 01f1e3d3bf61176f97f62550d88ffff0
+          email_notifications:
+            on_success:
+              - ranayuvrajsingh1111@gmail.com
+            on_failure:
+              - ranayuvrajsingh1111@gmail.com
+      queue:
+        enabled: true
+      parameters:
+        - name: source_system
+          default: SDTM
+      performance_target: PERFORMANCE_OPTIMIZED
