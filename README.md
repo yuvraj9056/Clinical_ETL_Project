@@ -115,7 +115,12 @@ The job runs the notebooks in dependency order, fanning out per-domain workers:
    `ranayuvrajsingh1111@gmail.com` on success or failure.
 
 Job-level parameter: `source_system` (default `SDTM`).
+![Clinical lakehouse job run](docs/orchestration.png)
+*Successful run of the Clinical_lakehouse_Ingestion job*
 
+![Bronze Iterations](docs/orchestration bronze for loop.png)
+
+![Silver Iterations](docs/orchestration silver for loop.png)
 ---
 
 ## 4. Notebook details
