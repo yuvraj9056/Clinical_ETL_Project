@@ -66,6 +66,8 @@ with row counts.
 
 24 tables across all layers are registered in `metadata.table_registry`.
 
+![catalog](docs/catalog.png)
+
 ---
 
 ## 2. Repository structure
@@ -118,9 +120,9 @@ Job-level parameter: `source_system` (default `SDTM`).
 ![Clinical lakehouse job run](docs/orchestration.png)
 *Successful run of the Clinical_lakehouse_Ingestion job*
 
-![Bronze Iterations](docs/orchestration bronze for loop.png)
+![Bronze Iterations](docs/orchestration_bronze_for_loop.png)
 
-![Silver Iterations](docs/orchestration silver for loop.png)
+![Silver Iterations](docs/orchestration_silver_for_loop.png)
 ---
 
 ## 4. Notebook details
@@ -193,7 +195,8 @@ DM data, incl. safety flag `saffl`), `gold.adae` (adverse events), `gold.adlb` a
 * `config/sdtm_config.yaml` — per-domain target columns, natural keys, date columns to parse,
   terminology mappings.
 * `config/proact_config.yaml` — PRO-ACT → SDTM column mappings and study defaults.
-
+  
+![pipeline runs](docs/Metadata_driven_config.png)
 ---
 
 ## 6. Running the pipeline
@@ -234,3 +237,8 @@ seed the config tables. Drop raw SDTM CSVs into
 Observability.lvdash.json`) — AI/BI dashboard over gold ADaM tables and `pipeline_runs`/
 `quarantine_records` for observability. Refreshed automatically as the final job task, with
 email notifications to the owner on success or failure.
+
+![Dashboard](docs/dashboard_1.png)
+![Dashboard](docs/dashboard_2.png)
+![Dashboard](docs/dashboard_3.png)
+![Dashboard](docs/dashboard_4.png)
